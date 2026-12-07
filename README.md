@@ -168,6 +168,8 @@ python -m unittest discover -s tests -v
 
 在 PyPI 配置 Trusted Publisher 时，仓库填 `Murphy08/SuperBot`，工作流文件名填 `publish.yml`，环境填 `pypi`。首次发布可在 PyPI 注册待用的 Trusted Publisher。参见 [PyPI 的 Trusted Publishing 配置说明](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)。
 
-## 上游项目
+## 许可证
 
-SuperBot 的框架核心派生自 NoneBot 2 v2.5.0，源代码随 SuperBot 分发，安装时无需安装 `nonebot2`。详见[第三方许可和出处](THIRD_PARTY_NOTICES.md)。
+SuperBot 的原创代码和修改以 Murphy08 名义按 [GNU AGPL 3.0 许可证](LICENSE)发布。
+
+随安装包分发的上游许可证见 [LICENSES/](LICENSES/)。

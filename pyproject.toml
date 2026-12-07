@@ -8,7 +8,8 @@ version = "0.4.0"
 description = "FastAPI and aiohttp bot framework for the official QQ Open Platform"
 readme = "README.md"
 requires-python = ">=3.11"
-license-files = ["LICENSES/*.txt"]
+license = "AGPL-3.0-only AND MIT"
+license-files = ["LICENSE", "LICENSES/*.txt"]
 dependencies = [
     "aiohttp>=3.11,<4",
     "anyio>=4.4,<5",
