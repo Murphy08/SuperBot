@@ -7,7 +7,13 @@ SuperBot 是面向 QQ 官方开放平台的 Python 机器人框架，使用 Fast
 
 ## 快速开始
 
-安装 GitHub 仓库中的 SDK。Python 包名为 `SuperBot`，导入名为 `superbot`。
+正式版本由 GitHub Actions 发布到 PyPI。安装包名为 `SuperBot`，导入名为 `superbot`。
+
+```bash
+python -m pip install SuperBot
+```
+
+如需试用尚未发布到 PyPI 的代码，可从 GitHub 安装。
 
 ```bash
 python -m pip install "SuperBot @ https://github.com/Murphy08/SuperBot/archive/refs/heads/main.tar.gz"
@@ -155,6 +161,12 @@ OneBot 11 兼容限于事件及消息段字段和上表的发送动作。账号�
 python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
+
+## 发布到 PyPI
+
+推送与 `pyproject.toml` 中版本号一致的 `v<版本号>` 标签会触发 [Publish to PyPI](.github/workflows/publish.yml)，例如 `v0.4.0`。工作流先运行测试，再构建 wheel 和源码包，通过 PyPI Trusted Publishing 上传。也可以在 Actions 中手动运行工作流并选择对应的标签。
+
+在 PyPI 配置 Trusted Publisher 时，仓库填 `Murphy08/SuperBot`，工作流文件名填 `publish.yml`，环境填 `pypi`。首次发布可在 PyPI 注册待用的 Trusted Publisher。参见 [PyPI 的 Trusted Publishing 配置说明](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)。
 
 ## 上游项目
 
