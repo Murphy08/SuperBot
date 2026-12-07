@@ -1,9 +1,10 @@
 """Exercise verified QQ delivery, native matchers and the independent developer endpoint."""
 
 import json
+import os
 import time
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import nonebot
 from nonebot.exception import ApiNotAvailable
@@ -34,11 +35,11 @@ async def post(app, path, body, headers=()):
 
 class NoneBotTest(unittest.IsolatedAsyncioTestCase):
     async def test_adapter(self):
-        nonebot.init(
-            driver="~fastapi", qqbot_app_id="app-id", qqbot_app_secret="test-secret",
-            qqbot_webhook_token="dev-secret", superusers={"qqpybot:admin"}, command_start={"/", ""},
-        )
-        nonebot.get_driver().register_adapter(Adapter)
+        with patch.dict(os.environ, {
+            "QQBOT_APP_ID": "app-id", "QQBOT_APP_SECRET": "test-secret", "QQBOT_WEBHOOK_TOKEN": "dev-secret",
+        }):
+            nonebot.init(driver="~fastapi", superusers={"qqpybot:admin"}, command_start={"/", ""})
+            nonebot.get_driver().register_adapter(Adapter)
         adapter = nonebot.get_adapter(Adapter)
         api = AsyncMock(side_effect=[{"id": "reply"}, {"id": "reply"}, {"file_info": "file"}, {"id": "image"}])
         adapter.bot.qq.request = api

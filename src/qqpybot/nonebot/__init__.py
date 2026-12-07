@@ -2,6 +2,7 @@
 
 from urllib.parse import quote, urlsplit
 
+from nonebot import get_plugin_config
 from nonebot.adapters import Adapter as BaseAdapter
 from nonebot.adapters import Bot as BaseBot
 from nonebot.drivers import Driver
@@ -54,7 +55,7 @@ class Adapter(BaseAdapter):
         super().__init__(driver, **kwargs)
         if not isinstance(driver, FastAPIDriver):
             raise TypeError("QQPyBot requires the NoneBot ~fastapi driver")
-        config = Config.model_validate(driver.config.model_dump())
+        config = get_plugin_config(Config)
         self.transport = WebhookBot(
             config.qqbot_app_id, config.qqbot_app_secret.get_secret_value(), sandbox=config.qqbot_sandbox,
             webhook_token=config.qqbot_webhook_token.get_secret_value() if config.qqbot_webhook_token else None,
