@@ -1,62 +1,102 @@
-# QQPyBot
+# QQPyBot-SDK
 
-[![CI](https://github.com/Murphy08/QQPyBot/actions/workflows/ci.yml/badge.svg)](https://github.com/Murphy08/QQPyBot/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/QQPyBot)](https://pypi.org/project/QQPyBot/)
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
-[![GitHub Stars](https://img.shields.io/github/stars/Murphy08/QQPyBot?style=social)](https://github.com/Murphy08/QQPyBot/stargazers)
+[![CI](https://github.com/Murphy08/QQPyBot-SDK/actions/workflows/ci.yml/badge.svg)](https://github.com/Murphy08/QQPyBot-SDK/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-QQ 开放平台的 Python **Webhook SDK**。用 FastAPI 接收 QQ 事件，使用装饰器注册命令，并通过异步客户端调用 QQ REST API。
+QQ 机器人官方 Webhook SDK。使用 FastAPI 收回调，使用 `aiohttp` 请求 QQ API，并提供 NoneBot 2 适配器。插件可以直接使用 NoneBot 的 `on_command`、`on_startswith`、`on_regex`、`to_me()`、`SUPERUSER`、`CommandArg()`、事件钩子和插件加载机制。
 
 ## 快速开始
 
-PyPI 首发完成后，使用 `pip install QQPyBot uvicorn`。也可以克隆本仓库后运行 `python -m pip install -e . uvicorn`。运行环境需要 Python 3.11 以上及提供 Ed25519 的 OpenSSL。Windows 版 CPython 可使用自带的 OpenSSL。
+安装 GitHub 仓库中的 SDK。Python 包名为 `QQPyBot`，导入名为 `qqpybot`。
 
-把下面的示例保存为 `main.py`。
-
-```python
-import os
-
-from qqpybot import Bot, Context
-
-bot = Bot(os.environ["QQBOT_APP_ID"], os.environ["QQBOT_APP_SECRET"])
-
-@bot.command("你好", aliases=("hi",), events={"GROUP_MESSAGE_CREATE", "GROUP_AT_MESSAGE_CREATE"})
-async def hello(ctx: Context):
-    await ctx.reply(f"你好，{ctx.args or '朋友'}！")
-
-app = bot.create_app()
+```bash
+python -m pip install "QQPyBot @ https://github.com/Murphy08/QQPyBot-SDK/archive/refs/heads/main.tar.gz"
 ```
 
-执行 `python -m uvicorn main:app --host 0.0.0.0 --port 8080`。在 QQ 开放平台填写对外的 HTTPS 回调地址 `https://你的域名/qq/callback`。可在已有 FastAPI 中使用 `app.include_router(bot.router)`。
+在应用根目录创建 `.env`，填入在 QQ 开放平台取得的凭证。
 
-勾选 `GROUP_MESSAGE_CREATE` 并为机器人启用接收所有消息。群里直接发送 `你好 小明` 或 `/hi 小明`。只订阅 AT 事件的群，用 `@机器人 你好 小明`。QQ 平台管理的账号注册、事件订阅、权限和回调地址配置请参阅[官方接入指南](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/getting-started.html)。
-
-## 事件与 REST
-
-```python
-@bot.on_event("GROUP_ADD_ROBOT")
-async def joined(ctx: Context):
-    print("已加入群聊", ctx.event.group_openid)
-
-@bot.on_event("*")
-async def delivered(ctx: Context):
-    print(ctx.event.type, ctx.event.event_id)
+```dotenv
+QQBOT_APP_ID=你的应用ID
+QQBOT_APP_SECRET=你的应用密钥
+QQBOT_SANDBOX=false
+COMMAND_START=["", "/"]
 ```
 
-[全事件示例](docs/events.md)包含逐项订阅的调用方式。也可运行 `uvicorn examples.all_events:app` 观察官方回调。事件数据通过 `ctx.event.data` 取得。
+创建 `main.py` 注册适配器，再加载插件。
 
 ```python
-await bot.api.send_group_message("群 OpenID", msg_type=0, content="晚上好")
-await bot.api.call("v2_groups_group_openid_info_get", group_openid="群 OpenID")
-await bot.api.request("GET", "/users/@me")
+import nonebot
+from qqpybot.nonebot import Adapter
+
+nonebot.init(driver="~fastapi")
+nonebot.get_driver().register_adapter(Adapter)
+nonebot.load_plugins("plugins")
+app = nonebot.get_app()
 ```
 
-[REST 目录](docs/api.md)列出官网自动生成的接口及参数示例。登录凭证由 SDK 缓存，API 失败时可从 `QQAPIError` 读取 HTTP 状态、业务码和 Trace ID。管理、主动消息及其他受限接口取决于应用权限。
+创建 `plugins/hello.py`，也可以参考仓库中的[可运行插件示例](examples/hello_plugin.py)。群聊里 @ 机器人后发送命令，或在私聊发送。
 
-回调会先验签、应答 QQ，随后在当前进程执行已注册的处理器。同一进程内会过滤近期重复事件。需要跨进程去重或可靠重放的业务，应在业务层持久化事件 ID。
+```python
+from nonebot import on_command
+from nonebot.params import CommandArg
+from nonebot.rule import to_me
+from qqpybot.nonebot import Message
 
-## 开发与发布
+hello = on_command("你好", aliases={"hi"}, rule=to_me(), block=True)
 
-在项目的虚拟环境运行 `python -m pip install -e .`，然后执行 `python -m unittest discover -s tests -v`。更新接口或事件时，维护 `src/qqpybot/catalog.json` 并运行 `python scripts/build_docs.py` 更新对应文档。
 
-发布前在 PyPI 建立 Trusted Publisher，项目名填 `QQPyBot`，GitHub Owner 填 `Murphy08`，仓库填 `QQPyBot`，工作流填 `publish.yml`，环境填 `pypi`。更新 `pyproject.toml` 中的版本，推送对应 `vX.Y.Z` 标签即可构建并发布。
+@hello.handle()
+async def handle_hello(args: Message = CommandArg()) -> None:
+    """读取命令参数并回复问候。"""
+    await hello.finish(f"你好，{args.extract_plain_text().strip() or '朋友'}！")
+```
+
+运行 `python -m uvicorn main:app --host 0.0.0.0 --port 8080`。在 QQ 开放平台填入对外 HTTPS 地址 `https://你的域名/qq/callback` 并订阅开放平台允许的事件。
+
+- `GROUP_AT_MESSAGE_CREATE` 用于群内 @ 机器人的消息，`C2C_MESSAGE_CREATE` 用于单聊。订阅 `GROUP_MESSAGE_CREATE` 且机器人具备相应权限时，可以在群内直接触发没有 `to_me()` 限制的命令。
+- 使用 `permission=SUPERUSER` 时，在 `SUPERUSERS` 中填入调用者的 OpenID，例如 `SUPERUSERS=["qqpybot:用户的OpenID"]`。群与单聊的 OpenID 由 QQ 提供。
+
+参考 [NoneBot 官方开发指南](https://nonebot.dev/docs/)、[QQ 开放平台接入指南](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/getting-started.html)和 [QQ 官方 Webhook 文档](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/interface-framework/event-emit.html)。
+
+## 两个 Webhook 入口
+
+`POST /qq/callback` 固定供 QQ 开放平台使用。SDK 校验 App ID，处理 `op=13` 地址验证，对事件请求校验 Ed25519 签名和时间戳，并在应答后分发事件。同一进程内会在有限时间和容量内去重。
+
+`POST /webhooks/{name}` 供业务系统使用。配置独立的 `QQBOT_WEBHOOK_TOKEN` 后，在插件中注册处理函数。请求需带 `Authorization: Bearer <token>`，请求体为 JSON 对象，处理函数的返回值作为 HTTP 响应。为外部服务生成独立随机 Token。自定义请求直接交给已注册的处理函数。
+
+```python
+from nonebot import get_adapter
+from qqpybot.nonebot import Adapter
+
+
+@get_adapter(Adapter).webhooks.on_webhook("deploy")
+async def handle_deploy(payload: dict) -> dict:
+    """确认已收到发布系统发来的事件。"""
+    return {"received": payload.get("ref")}
+```
+
+## OneBot 11 兼容范围
+
+| 能力 | QQPyBot-SDK 行为 |
+| --- | --- |
+| 群聊和单聊消息 | 提供 `MessageEvent`，使用 `post_type`、`message_type`、`message_id`、`group_id`、`user_id` 等字段。标识为 QQ 官方的字符串 OpenID 或消息 ID。 |
+| 消息段 | 读写 `text`，接收 `at`，读写 `image`，发送时使用官方富媒体接口。群 @ 事件保留成员提及并设置 `is_tome()`，单聊同样视为发给机器人。 |
+| 发送动作 | `bot.send(event, ...)` 支持被动回复。`bot.call_api()` 提供 `send_msg`、`send_group_msg` 和 `send_private_msg`，并遵循 QQ 官方主动发送和被动回复限制。支持纯文本或单张图片。 |
+| 其余 QQ 事件 | 使用 `Event.qq_type` 和 `Event.data` 访问原始事件和官方数据。可通过 `on_type(Event, ...)` 接收。 |
+
+OneBot 11 兼容限于事件及消息段字段和上表的发送动作。账号好友列表、完整历史消息和 OneBot 11 HTTP／反向 WebSocket 服务不在支持范围。涉及 QQ 官方接口新增能力时，通过 `bot.qq.call(...)` 或 `bot.qq.request(...)` 调用，并遵循开放平台授权。参阅 [OneBot 11 规范](https://github.com/botuniverse/onebot-11)。
+
+## 独立 FastAPI 接入
+
+只需要 QQ 回调和 REST 客户端时，可以直接使用 `from qqpybot import Bot, Context, QQClient`。通过 `Bot.create_app()` 创建应用，或使用 `app.include_router(bot.router)` 挂载到现有 FastAPI。使用 `@bot.on_event("事件名")` 接收原始事件，使用 `@bot.command("命令")` 注册轻量命令。单独创建的 `QQClient` 在使用结束后调用 `await client.close()`。
+
+- [QQ REST 接口目录](docs/api.md)
+- [QQ 事件目录](docs/events.md)
+- [独立 FastAPI 示例](examples/all_events.py)
+
+## 验证
+
+```bash
+python -m pip install -e .
+python -m unittest discover -s tests -v
+```

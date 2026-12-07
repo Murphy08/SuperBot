@@ -1,18 +1,20 @@
 """FastAPI 回调、事件分发和命令装饰器。"""
 
 import asyncio
-import json
 import logging
 import re
 import time
 from collections import OrderedDict
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException, Request
-from starlette.requests import ClientDisconnect
 
 from .client import QQClient
 from .signing import WebhookSigner
+from .webhook import DeveloperWebhooks, read_json
+
+QQ_CALLBACK_PATH = "/qq/callback"
 
 LOGGER = logging.getLogger("qqpybot")
 MESSAGE_EVENTS = {
@@ -82,13 +84,23 @@ class Bot:
     """在 FastAPI 中接收 QQ 官方回调并注册异步事件和命令。"""
 
     def __init__(
-        self, app_id: str, app_secret: str, *, path: str = "/qq/callback",
-        sandbox=False, max_body_bytes=1024 * 1024, max_clock_skew=300,
+        self, app_id: str, app_secret: str, *, sandbox=False, webhook_token: str | None = None,
+        max_body_bytes=1024 * 1024, max_clock_skew=300,
     ):
         self.api = QQClient(app_id, app_secret, sandbox=sandbox)
         self.signer = WebhookSigner(app_secret)
-        self.router = APIRouter()
-        self.router.add_api_route(path, self._receive, methods=["POST"], include_in_schema=False)
+
+        @asynccontextmanager
+        async def lifespan(_app):
+            try:
+                yield
+            finally:
+                await self.api.close()
+
+        self.router = APIRouter(lifespan=lifespan)
+        self.router.add_api_route(QQ_CALLBACK_PATH, self._receive, methods=["POST"], include_in_schema=False)
+        self.webhooks = DeveloperWebhooks(webhook_token, max_body_bytes)
+        self.router.include_router(self.webhooks.router)
         self._app_id = app_id
         self._max_body_bytes = max_body_bytes
         self._max_clock_skew = max_clock_skew
@@ -169,19 +181,8 @@ class Bot:
         """验证 QQ 请求，快速应答，并在应答后分发业务事件。"""
         if request.headers.get("X-Bot-Appid") != self._app_id:
             raise HTTPException(401, "Invalid bot App ID")
-        body = bytearray()
-        try:
-            async for chunk in request.stream():
-                if len(body) + len(chunk) > self._max_body_bytes:
-                    raise HTTPException(413, "QQ callback is too large")
-                body.extend(chunk)
-        except ClientDisconnect as error:
-            raise HTTPException(400, "QQ callback disconnected") from error
-        try:
-            payload = json.loads(body)
-        except (ValueError, RecursionError) as error:
-            raise HTTPException(400, "Invalid QQ callback JSON") from error
-        if not isinstance(payload, dict) or not isinstance(payload.get("d"), dict):
+        body, payload = await read_json(request, self._max_body_bytes)
+        if not isinstance(payload.get("d"), dict):
             raise HTTPException(400, "Invalid QQ callback payload")
         data = payload["d"]
         if payload.get("op") == 13:
@@ -204,6 +205,25 @@ class Bot:
         event_id = payload.get("id")
         if not isinstance(event_id, str):
             event_id = None
-        if not self._duplicate(("delivery", name, event_id)):
+        message_id = data.get("id") if name in MESSAGE_EVENTS else None
+        if not isinstance(message_id, str):
+            message_id = None
+        scope = data.get("group_openid")
+        if not isinstance(scope, str):
+            author = data.get("author")
+            user = author.get("user_openid") if isinstance(author, dict) else None
+            scope = user if isinstance(user, str) else None
+        sequence = data.get("msg_seq")
+        if not isinstance(sequence, (str, int)):
+            sequence = None
+        scene = data.get("message_scene")
+        ext = scene.get("ext") if isinstance(scene, dict) else None
+        if isinstance(ext, list):
+            for item in ext:
+                if isinstance(item, str) and item.startswith("msg_idx="):
+                    sequence = item.removeprefix("msg_idx=")
+                    break
+        delivery = ("delivery", name, event_id) if event_id else ("message", name, scope, sequence, message_id)
+        if not self._duplicate(delivery):
             background.add_task(self.dispatch, Event(name, data, event_id))
         return {"op": 12}

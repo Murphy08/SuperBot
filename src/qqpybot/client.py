@@ -5,9 +5,9 @@ import json
 import string
 import time
 from importlib.resources import files
-from urllib.error import HTTPError
-from urllib.parse import quote, urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.parse import quote, urlsplit
+
+import aiohttp
 
 CATALOG = json.loads(files(__package__).joinpath("catalog.json").read_text(encoding="utf-8"))
 
@@ -18,13 +18,6 @@ class QQAPIError(RuntimeError):
     def __init__(self, status: int, code, trace_id: str | None):
         self.status, self.code, self.trace_id = status, code, trace_id
         super().__init__(f"QQ API returned HTTP {status}, code={code}, trace_id={trace_id}")
-
-
-class _NoRedirect(HTTPRedirectHandler):
-    """避免将 QQ 鉴权头转发到重定向目标。"""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
 
 
 class QQClient:
@@ -40,39 +33,51 @@ class QQClient:
         self._token = ""
         self._expires = 0.0
         self._token_lock = asyncio.Lock()
-        self._opener = build_opener(_NoRedirect())
+        self._session: aiohttp.ClientSession | None = None
 
-    def _send(self, target, method, body, headers):
-        """在线程中发送 HTTP 请求，并保留 QQ 错误的诊断元数据。"""
-        request = Request(target, data=body, headers=headers, method=method)
-        try:
-            with self._opener.open(request, timeout=self._timeout) as response:
-                data = response.read()
-                return json.loads(data) if data else None
-        except HTTPError as error:
-            with error:
-                try:
-                    content = json.loads(error.read())
-                except (ValueError, UnicodeError):
-                    content = {}
-                code = content.get("code") if isinstance(content, dict) else None
-                raise QQAPIError(error.code, code, error.headers.get("X-Tps-Trace-ID")) from None
+    async def close(self) -> None:
+        """关闭共享 HTTP 会话。"""
+        if self._session is not None:
+            await self._session.close()
+
+    async def _send(self, method, url, *, query=None, json_body=None, headers=None):
+        """复用 aiohttp 连接池，并保留 QQ 错误的诊断信息。"""
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self._timeout))
+        async with self._session.request(
+            method, url, params=query, json=json_body, headers=headers, allow_redirects=False,
+        ) as response:
+            data = await response.read()
+            try:
+                result = json.loads(data) if data else None
+            except (ValueError, UnicodeError):
+                if 200 <= response.status < 300:
+                    raise QQAPIError(response.status, None, response.headers.get("X-Tps-Trace-ID")) from None
+                result = None
+            if not 200 <= response.status < 300:
+                code = result.get("code") if isinstance(result, dict) else None
+                raise QQAPIError(response.status, code, response.headers.get("X-Tps-Trace-ID"))
+            return result
 
     async def access_token(self) -> str:
         """获取或复用访问凭证，并在接近过期时自动刷新。"""
         async with self._token_lock:
             if time.monotonic() < self._expires:
                 return self._token
-            result = await asyncio.to_thread(
-                self._send, "https://bots.qq.com/app/getAppAccessToken", "POST",
-                json.dumps({"appId": self.app_id, "clientSecret": self._secret}).encode(),
-                {"Content-Type": "application/json"},
+            result = await self._send(
+                "POST", "https://bots.qq.com/app/getAppAccessToken",
+                json_body={"appId": self.app_id, "clientSecret": self._secret},
             )
-            if not isinstance(result, dict) or not isinstance(result.get("access_token"), str):
-                raise QQAPIError(200, result.get("code") if isinstance(result, dict) else None, None)
-            self._token = result["access_token"]
-            self._expires = time.monotonic() + max(0, int(result["expires_in"]) - 30)
-            return self._token
+            try:
+                token = result["access_token"]
+                expires_in = int(result["expires_in"])
+                if not isinstance(token, str) or not token or expires_in <= 0:
+                    raise ValueError
+            except (KeyError, TypeError, ValueError):
+                raise QQAPIError(200, result.get("code") if isinstance(result, dict) else None, None) from None
+            self._token = token
+            self._expires = time.monotonic() + max(0, expires_in - 30)
+            return token
 
     async def request(self, method: str, path: str, *, query=None, json_body=None):
         """调用相对路径的 QQ API，可用于上线后新增的接口。"""
@@ -81,12 +86,7 @@ class QQClient:
             raise ValueError("Expected an API path without origin, query or fragment")
         token = await self.access_token()
         headers = {"Authorization": f"QQBot {token}", "X-Union-Appid": self.app_id}
-        body = None
-        if json_body is not None:
-            headers["Content-Type"] = "application/json"
-            body = json.dumps(json_body, ensure_ascii=False).encode()
-        suffix = "?" + urlencode(query, doseq=True) if query else ""
-        return await asyncio.to_thread(self._send, self._base + path + suffix, method.upper(), body, headers)
+        return await self._send(method.upper(), self._base + path, query=query, json_body=json_body, headers=headers)
 
     async def call(self, name: str, *, query=None, json_body=None, **path_parameters):
         """通过官方接口目录名称调用 REST API，并编码每个路径参数。"""

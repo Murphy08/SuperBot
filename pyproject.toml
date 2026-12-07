@@ -4,11 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "QQPyBot"
-version = "0.1.0"
-description = "FastAPI Webhook SDK for the QQ Bot Open Platform"
+version = "0.2.0"
+description = "QQ Bot Open Platform SDK and NoneBot 2 adapter for official webhooks"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1"]
+dependencies = [
+    "aiohttp>=3.11,<4",
+    "fastapi>=0.115,<1",
+    "nonebot2[fastapi]>=2.4,<3",
+    "pydantic>=2,<3",
+]
 keywords = ["qqbot", "qq", "webhook", "fastapi"]
 classifiers = [
     "Programming Language :: Python :: 3",
@@ -17,8 +22,8 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Murphy08/QQPyBot"
-Issues = "https://github.com/Murphy08/QQPyBot/issues"
+Repository = "https://github.com/Murphy08/QQPyBot-SDK"
+Issues = "https://github.com/Murphy08/QQPyBot-SDK/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
