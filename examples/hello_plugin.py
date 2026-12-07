@@ -1,10 +1,7 @@
-"""Demonstrate a QQ command with native NoneBot argument injection."""
+"""Demonstrate a QQ command with SuperBot argument injection."""
 
-from nonebot import on_command
-from nonebot.params import CommandArg
-from nonebot.rule import to_me
+from qqpybot.superbot import CommandArg, Message, on_command, to_me
 
-from qqpybot.nonebot import Message
 
 hello = on_command("你好", aliases={"hi"}, rule=to_me(), block=True)
 

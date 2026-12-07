@@ -1,4 +1,4 @@
-"""Connect QQ official HTTP callbacks to native NoneBot 2 plugins."""
+"""Connect official QQ HTTP callbacks to the SuperBot plugin runtime."""
 
 from urllib.parse import quote, urlsplit
 
@@ -13,12 +13,9 @@ from pydantic import BaseModel, SecretStr
 
 from ..bot import Bot as WebhookBot
 from ..bot import Context
-from ..client import QQAPIError, QQClient
+from ..client import QQClient
 from .event import Event, MessageEvent, from_qq
 from .message import Message, MessageSegment
-
-__all__ = ["Adapter", "Bot", "Event", "Message", "MessageEvent", "MessageSegment", "QQAPIError"]
-
 
 class Config(BaseModel):
     """Read the QQ account and optional developer endpoint credentials from NoneBot config."""
@@ -69,7 +66,8 @@ class Adapter(BaseAdapter):
 
     @classmethod
     def get_name(cls) -> str:
-        return "QQPyBot"
+        """Return the adapter name used in permission rules and logs."""
+        return "SuperBot"
 
     async def _connect(self) -> None:
         self.bot_connect(self.bot)

@@ -3,7 +3,7 @@
 [![CI](https://github.com/Murphy08/QQPyBot-SDK/actions/workflows/ci.yml/badge.svg)](https://github.com/Murphy08/QQPyBot-SDK/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
 
-QQ 机器人官方 Webhook SDK。使用 FastAPI 收回调，使用 `aiohttp` 请求 QQ API，并提供 NoneBot 2 适配器。插件可以直接使用 NoneBot 的 `on_command`、`on_startswith`、`on_regex`、`to_me()`、`SUPERUSER`、`CommandArg()`、事件钩子和插件加载机制。
+QQ 机器人官方 Webhook SDK。使用 FastAPI 收回调，使用 `aiohttp` 请求 QQ API，并提供 SuperBot 插件接口。插件可以直接使用 `on_command`、`on_startswith`、`on_regex`、`to_me()`、`SUPERUSER`、`CommandArg()`、事件钩子和插件加载机制。
 
 ## 快速开始
 
@@ -22,25 +22,20 @@ QQBOT_SANDBOX=false
 COMMAND_START=["", "/"]
 ```
 
-创建 `main.py` 注册适配器，再加载插件。
+创建 `main.py` 初始化 SuperBot，再加载插件。初始化会自动注册 QQ 适配器。
 
 ```python
-import nonebot
-from qqpybot.nonebot import Adapter
+from qqpybot import superbot
 
-nonebot.init(driver="~fastapi")
-nonebot.get_driver().register_adapter(Adapter)
-nonebot.load_plugins("plugins")
-app = nonebot.get_app()
+superbot.init()
+superbot.load_plugins("plugins")
+app = superbot.get_app()
 ```
 
 创建 `plugins/hello.py`，也可以参考仓库中的[可运行插件示例](examples/hello_plugin.py)。群聊里 @ 机器人后发送命令，或在私聊发送。
 
 ```python
-from nonebot import on_command
-from nonebot.params import CommandArg
-from nonebot.rule import to_me
-from qqpybot.nonebot import Message
+from qqpybot.superbot import CommandArg, Message, on_command, to_me
 
 hello = on_command("你好", aliases={"hi"}, rule=to_me(), block=True)
 
@@ -54,9 +49,9 @@ async def handle_hello(args: Message = CommandArg()) -> None:
 运行 `python -m uvicorn main:app --host 0.0.0.0 --port 8080`。在 QQ 开放平台填入对外 HTTPS 地址 `https://你的域名/qq/callback` 并订阅开放平台允许的事件。
 
 - `GROUP_AT_MESSAGE_CREATE` 用于群内 @ 机器人的消息，`C2C_MESSAGE_CREATE` 用于单聊。订阅 `GROUP_MESSAGE_CREATE` 且机器人具备相应权限时，可以在群内直接触发没有 `to_me()` 限制的命令。
-- 使用 `permission=SUPERUSER` 时，在 `SUPERUSERS` 中填入调用者的 OpenID，例如 `SUPERUSERS=["qqpybot:用户的OpenID"]`。群与单聊的 OpenID 由 QQ 提供。
+- 使用 `permission=SUPERUSER` 时，在 `SUPERUSERS` 中填入调用者的 OpenID，例如 `SUPERUSERS=["superbot:用户的OpenID"]`。群与单聊的 OpenID 由 QQ 提供。
 
-参考 [NoneBot 官方开发指南](https://nonebot.dev/docs/)、[QQ 开放平台接入指南](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/getting-started.html)和 [QQ 官方 Webhook 文档](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/interface-framework/event-emit.html)。
+参考 [QQ 开放平台接入指南](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/getting-started.html)和 [QQ 官方 Webhook 文档](https://bot.q.qq.com/wiki/develop/api-v2/dev-prepare/interface-framework/event-emit.html)。
 
 ## 两个 Webhook 入口
 
@@ -65,8 +60,7 @@ async def handle_hello(args: Message = CommandArg()) -> None:
 `POST /webhooks/{name}` 供业务系统使用。配置独立的 `QQBOT_WEBHOOK_TOKEN` 后，在插件中注册处理函数。请求需带 `Authorization: Bearer <token>`，请求体为 JSON 对象，处理函数的返回值作为 HTTP 响应。为外部服务生成独立随机 Token。自定义请求直接交给已注册的处理函数。
 
 ```python
-from nonebot import get_adapter
-from qqpybot.nonebot import Adapter
+from qqpybot.superbot import Adapter, get_adapter
 
 
 @get_adapter(Adapter).webhooks.on_webhook("deploy")
@@ -100,3 +94,7 @@ OneBot 11 兼容限于事件及消息段字段和上表的发送动作。账号�
 python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
+
+## 上游项目
+
+SuperBot 的插件运行时基于 [NoneBot 2](https://github.com/nonebot/nonebot2)。

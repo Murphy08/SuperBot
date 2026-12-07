@@ -1,4 +1,4 @@
-"""Expose structured QQ events to NoneBot matchers."""
+"""Expose structured QQ events to SuperBot matchers."""
 
 from datetime import datetime
 from typing import Literal

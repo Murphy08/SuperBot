@@ -1,4 +1,4 @@
-"""Exercise verified QQ delivery, native matchers and the independent developer endpoint."""
+"""Exercise verified QQ delivery, SuperBot matchers and the independent developer endpoint."""
 
 import json
 import os
@@ -6,13 +6,8 @@ import time
 import unittest
 from unittest.mock import AsyncMock, patch
 
-import nonebot
-from nonebot.exception import ApiNotAvailable
-from nonebot.params import CommandArg, RegexGroup
-from nonebot.permission import SUPERUSER
-from nonebot.rule import to_me
-
-from qqpybot.nonebot import Adapter, Message, MessageEvent
+from qqpybot import superbot
+from qqpybot.superbot import Adapter, ApiNotAvailable, CommandArg, Message, MessageEvent, RegexGroup, SUPERUSER, to_me
 
 
 async def post(app, path, body, headers=()):
@@ -33,26 +28,26 @@ async def post(app, path, body, headers=()):
     return responses[0]["status"], json.loads(responses[1]["body"])
 
 
-class NoneBotTest(unittest.IsolatedAsyncioTestCase):
+class SuperBotTest(unittest.IsolatedAsyncioTestCase):
     async def test_adapter(self):
         with patch.dict(os.environ, {
             "QQBOT_APP_ID": "app-id", "QQBOT_APP_SECRET": "test-secret", "QQBOT_WEBHOOK_TOKEN": "dev-secret",
         }):
-            nonebot.init(driver="~fastapi", superusers={"qqpybot:admin"}, command_start={"/", ""})
-            nonebot.get_driver().register_adapter(Adapter)
-        adapter = nonebot.get_adapter(Adapter)
+            superbot.init(superusers={"superbot:admin"}, command_start={"/", ""})
+            superbot.init()
+        adapter = superbot.get_adapter(Adapter)
         api = AsyncMock(side_effect=[{"id": "reply"}, {"id": "reply"}, {"file_info": "file"}, {"id": "image"}])
         adapter.bot.qq.request = api
-        app = nonebot.get_app()
+        app = superbot.get_app()
         seen = []
 
         @adapter.webhooks.on_webhook("deploy")
         async def deploy(data):
             return {"received": data}
 
-        hello = nonebot.on_command("hello", aliases={"hi"}, rule=to_me(), permission=SUPERUSER, block=True)
-        prefix = nonebot.on_startswith("status:", block=True)
-        regex = nonebot.on_regex(r"^count ([0-9]+)$", block=True)
+        hello = superbot.on_command("hello", aliases={"hi"}, rule=to_me(), permission=SUPERUSER, block=True)
+        prefix = superbot.on_startswith("status:", block=True)
+        regex = superbot.on_regex(r"^count ([0-9]+)$", block=True)
 
         @hello.handle()
         async def answer(event: MessageEvent, arg: Message = CommandArg()):
@@ -82,7 +77,7 @@ class NoneBotTest(unittest.IsolatedAsyncioTestCase):
             ])
 
         async with app.router.lifespan_context(app):
-            self.assertIs(nonebot.get_bot("app-id"), adapter.bot)
+            self.assertIs(superbot.get_bot("app-id"), adapter.bot)
             challenge = {"plain_token": "token", "event_ts": "123"}
             code, result = await post(app, "/qq/callback", json.dumps({"op": 13, "d": challenge}).encode(),
                                       [(b"x-bot-appid", b"app-id")])

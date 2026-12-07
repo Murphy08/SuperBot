@@ -1,13 +1,10 @@
-"""Run the SDK's NoneBot example with credentials from .env."""
+"""Run the SDK's SuperBot example with credentials from .env."""
 
-import nonebot
+from qqpybot import superbot
 
-from qqpybot.nonebot import Adapter
-
-nonebot.init(driver="~fastapi")
-nonebot.get_driver().register_adapter(Adapter)
-nonebot.load_plugin("examples.hello_plugin")
-app = nonebot.get_app()
+superbot.init()
+superbot.load_plugin("examples.hello_plugin")
+app = superbot.get_app()
 
 if __name__ == "__main__":
-    nonebot.run()
+    superbot.run()

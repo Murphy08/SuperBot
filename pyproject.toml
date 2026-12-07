@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "QQPyBot"
-version = "0.2.1"
-description = "QQ Bot Open Platform SDK and NoneBot 2 adapter for official webhooks"
+version = "0.3.0"
+description = "QQ Bot Open Platform SDK and SuperBot plugin API for official webhooks"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

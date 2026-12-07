@@ -1,4 +1,4 @@
-"""Provide OneBot-style text, mention and image segments for NoneBot."""
+"""Provide OneBot-style text, mention and image segments for SuperBot."""
 
 import re
 from base64 import b64encode
@@ -46,7 +46,7 @@ class MessageSegment(BaseMessageSegment["Message"]):
 
 
 class Message(BaseMessage[MessageSegment]):
-    """A NoneBot message using typed segments."""
+    """A SuperBot message using typed segments."""
 
     @classmethod
     def get_segment_class(cls) -> type[MessageSegment]:
