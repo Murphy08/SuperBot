@@ -2,9 +2,9 @@
 
 import os
 
-from qqpybot import Bot, CATALOG, Context
+from superbot.qq import CATALOG, Context, WebhookBot
 
-bot = Bot(os.environ["QQBOT_APP_ID"], os.environ["QQBOT_APP_SECRET"])
+bot = WebhookBot(os.environ["QQBOT_APP_ID"], os.environ["QQBOT_APP_SECRET"])
 
 
 async def report(ctx: Context):

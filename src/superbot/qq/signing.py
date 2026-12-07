@@ -24,7 +24,7 @@ def _load_crypto():
                 return lib
         except OSError:
             continue
-    raise RuntimeError(f"QQPyBot requires OpenSSL with Ed25519 (Python SSL: {ssl.OPENSSL_VERSION})")
+    raise RuntimeError(f"SuperBot requires OpenSSL with Ed25519 (Python SSL: {ssl.OPENSSL_VERSION})")
 
 
 class WebhookSigner:

@@ -1,24 +1,39 @@
 """Connect official QQ HTTP callbacks to the SuperBot plugin runtime."""
 
+from collections.abc import Callable
 from urllib.parse import quote, urlsplit
 
-from nonebot import get_plugin_config
-from nonebot.adapters import Adapter as BaseAdapter
-from nonebot.adapters import Bot as BaseBot
-from nonebot.drivers import Driver
-from nonebot.drivers.fastapi import Driver as FastAPIDriver
-from nonebot.exception import ApiNotAvailable
-from nonebot.message import handle_event
+from superbot import get_adapter, get_plugin_config
+from superbot.adapters import Adapter as BaseAdapter
+from superbot.adapters import Bot as BaseBot
+from superbot.drivers import Driver
+from superbot.drivers.fastapi import Driver as FastAPIDriver
+from superbot.exception import ApiNotAvailable
+from superbot.message import handle_event
 from pydantic import BaseModel, SecretStr
 
-from ..bot import Bot as WebhookBot
-from ..bot import Context
-from ..client import QQClient
+from .bot import Bot as WebhookBot
+from .bot import Context
+from .client import QQClient
 from .event import Event, MessageEvent, from_qq
 from .message import Message, MessageSegment
+from .webhook import WebhookHandler
+
+
+def on_webhook(name: str) -> Callable[[WebhookHandler], WebhookHandler]:
+    """注册 `POST /webhooks/{name}` 的异步 JSON 处理函数。
+
+    Args:
+        name: Webhook 名称。调用前须初始化 QQ 适配器并配置 Bearer Token。
+
+    Returns:
+        注册处理函数的装饰器。处理函数的返回值作为 HTTP 响应。
+    """
+    return get_adapter(Adapter).webhooks.on_webhook(name)
+
 
 class Config(BaseModel):
-    """Read the QQ account and optional developer endpoint credentials from NoneBot config."""
+    """Read the QQ account and optional developer endpoint credentials from SuperBot config."""
 
     qqbot_app_id: str
     qqbot_app_secret: SecretStr
@@ -27,7 +42,7 @@ class Config(BaseModel):
 
 
 class Bot(BaseBot):
-    """A NoneBot bot that sends supported messages through the QQ REST API."""
+    """A SuperBot bot that sends supported messages through the QQ REST API."""
 
     def __init__(self, adapter: "Adapter", client: QQClient):
         super().__init__(adapter, client.app_id)
@@ -46,12 +61,12 @@ class Bot(BaseBot):
 
 
 class Adapter(BaseAdapter):
-    """Mount the verified callback and dispatch QQ events through native NoneBot matchers."""
+    """Mount the verified callback and dispatch QQ events through native SuperBot matchers."""
 
     def __init__(self, driver: Driver, **kwargs):
         super().__init__(driver, **kwargs)
         if not isinstance(driver, FastAPIDriver):
-            raise TypeError("QQPyBot requires the NoneBot ~fastapi driver")
+            raise TypeError("The QQ adapter requires the SuperBot FastAPI driver")
         config = get_plugin_config(Config)
         self.transport = WebhookBot(
             config.qqbot_app_id, config.qqbot_app_secret.get_secret_value(), sandbox=config.qqbot_sandbox,
@@ -139,7 +154,7 @@ async def _send_message(
             raise ValueError("QQ media endpoint did not return file_info")
         payload.update(msg_type=7, media={"file_info": uploaded["file_info"]})
     else:
-        raise ValueError("QQPyBot supports plain text or a single image per message")
+        raise ValueError("SuperBot supports plain text or a single image per message")
     result = await client.request("POST", f"{path}/messages", json_body=payload)
     if isinstance(result, dict) and isinstance(result.get("id"), str):
         return {**result, "message_id": result["id"]}

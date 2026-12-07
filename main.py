@@ -1,6 +1,6 @@
 """Run the SDK's SuperBot example with credentials from .env."""
 
-from qqpybot import superbot
+import superbot
 
 superbot.init()
 superbot.load_plugin("examples.hello_plugin")

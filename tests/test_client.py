@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 from aiohttp import web
 
-from qqpybot import QQAPIError, QQClient
+from superbot.qq import QQAPIError, QQClient
 
 
 class ClientTest(unittest.IsolatedAsyncioTestCase):

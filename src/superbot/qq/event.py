@@ -3,10 +3,10 @@
 from datetime import datetime
 from typing import Literal
 
-from nonebot.adapters import Event as BaseEvent
+from superbot.adapters import Event as BaseEvent
 from pydantic import PrivateAttr
 
-from ..bot import Event as QQEvent
+from .bot import Event as QQEvent
 from .message import MENTION, Message, MessageSegment
 
 GROUP_MESSAGES = {"GROUP_MESSAGE_CREATE", "GROUP_AT_MESSAGE_CREATE"}

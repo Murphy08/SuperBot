@@ -4,8 +4,8 @@ import re
 from base64 import b64encode
 from collections.abc import Iterable
 
-from nonebot.adapters import Message as BaseMessage
-from nonebot.adapters import MessageSegment as BaseMessageSegment
+from superbot.adapters import Message as BaseMessage
+from superbot.adapters import MessageSegment as BaseMessageSegment
 
 MENTION = re.compile(r"<@!?([A-Za-z0-9_-]+)>")
 

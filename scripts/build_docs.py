@@ -5,7 +5,7 @@ import string
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-INDEX = json.loads((ROOT / "src/qqpybot/catalog.json").read_text(encoding="utf-8"))
+INDEX = json.loads((ROOT / "src/superbot/qq/catalog.json").read_text(encoding="utf-8"))
 OUT = ROOT / "docs"
 OUT.mkdir(exist_ok=True)
 

@@ -16,7 +16,7 @@ from .webhook import DeveloperWebhooks, read_json
 
 QQ_CALLBACK_PATH = "/qq/callback"
 
-LOGGER = logging.getLogger("qqpybot")
+LOGGER = logging.getLogger("superbot.qq")
 MESSAGE_EVENTS = {
     "GROUP_MESSAGE_CREATE", "GROUP_AT_MESSAGE_CREATE", "C2C_MESSAGE_CREATE",
     "AT_MESSAGE_CREATE", "MESSAGE_CREATE", "DIRECT_MESSAGE_CREATE",

@@ -1,6 +1,9 @@
 """Demonstrate a QQ command with SuperBot argument injection."""
 
-from qqpybot.superbot import CommandArg, Message, on_command, to_me
+from superbot import on_command
+from superbot.params import CommandArg
+from superbot.qq import Message
+from superbot.rule import to_me
 
 
 hello = on_command("你好", aliases={"hi"}, rule=to_me(), block=True)

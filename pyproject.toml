@@ -3,18 +3,26 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "QQPyBot"
-version = "0.3.0"
-description = "QQ Bot Open Platform SDK and SuperBot plugin API for official webhooks"
+name = "SuperBot"
+version = "0.4.0"
+description = "FastAPI and aiohttp bot framework for the official QQ Open Platform"
 readme = "README.md"
 requires-python = ">=3.11"
+license-files = ["LICENSES/*.txt"]
 dependencies = [
     "aiohttp>=3.11,<4",
+    "anyio>=4.4,<5",
+    "exceptiongroup>=1.2.2,<2",
     "fastapi>=0.115,<1",
-    "nonebot2[fastapi]>=2.4,<3",
-    "pydantic>=2,<3",
+    "loguru>=0.6,<1",
+    "pydantic>=2,<3,!=2.5.0,!=2.5.1,!=2.10.0,!=2.10.1",
+    "pygtrie>=2.4.1,<3",
+    "python-dotenv>=1,<2",
+    "typing-extensions>=4.6,<5",
+    "uvicorn>=0.34,<1",
+    "yarl>=1.7.2,<2",
 ]
-keywords = ["qqbot", "qq", "webhook", "fastapi"]
+keywords = ["qqbot", "qq", "webhook", "fastapi", "aiohttp"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Framework :: FastAPI",
@@ -22,11 +30,14 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/Murphy08/QQPyBot-SDK"
-Issues = "https://github.com/Murphy08/QQPyBot-SDK/issues"
+Repository = "https://github.com/Murphy08/SuperBot"
+Issues = "https://github.com/Murphy08/SuperBot/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["superbot*"]
 
 [tool.setuptools.package-data]
-qqpybot = ["catalog.json", "py.typed"]
+superbot = ["py.typed"]
+"superbot.plugin" = ["*.pyi"]
+"superbot.qq" = ["catalog.json"]

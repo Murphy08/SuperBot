@@ -4,8 +4,8 @@ import json
 import time
 import unittest
 
-from qqpybot import Bot, CATALOG
-from qqpybot.signing import WebhookSigner
+from superbot.qq import CATALOG, WebhookBot
+from superbot.qq.signing import WebhookSigner
 
 
 class WebhookTest(unittest.IsolatedAsyncioTestCase):
@@ -19,7 +19,7 @@ class WebhookTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(signer.verify(message + b"x", expected))
 
     async def test_signed_event_dispatch_and_reject_tampering(self):
-        bot = Bot("app-id", "demo-secret")
+        bot = WebhookBot("app-id", "demo-secret")
         calls = []
 
         @bot.command("活动日历")
